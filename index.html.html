@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruang Kerja Orang Tua 0–5 Thn</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fffaf3;--sf:#fff;--tx:#2b2622;--mu:#7a6f66;--ac:#e0702f;--bd:#eadfd2;--wa:#1f8a4c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1815;--sf:#27221e;--tx:#f3ece4;--mu:#a99d92;--ac:#f08a4b;--bd:#3a332c;--wa:#28a75d}}
+:root[data-theme="dark"]{--bg:#1c1815;--sf:#27221e;--tx:#f3ece4;--mu:#a99d92;--ac:#f08a4b;--bd:#3a332c;--wa:#28a75d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px;max-width:940px;margin:auto}
+h1{font-size:1.35rem;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 12px;font-size:.9rem}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,a.btn-wa{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:6px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,a.btn-wa:hover{border-color:var(--ac)}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:disabled{opacity:.6;cursor:not-allowed}
+a.btn-wa{background:var(--wa);color:#fff;border-color:var(--wa);font-size:.88rem}
+.lang{margin-left:auto}
+main{max-width:940px;margin:auto;padding:0 16px 48px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.card h3{margin:0 0 6px;font-size:1.05rem}
+.tag{color:var(--ac);font-size:.85rem;font-weight:600}
+.why{color:var(--mu);font-size:.88rem}
+ul{padding-left:20px;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.grid .card{margin:0}
+.fl{display:flex;flex-wrap:wrap;gap:6px}
+.f{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:4px 8px;font-size:.9rem}
+.f b{color:var(--mu);font-weight:400;font-size:.75rem;min-width:22px}
+.f button{padding:0 6px;min-width:34px;border-radius:8px}
+input,select{font:inherit;width:100%;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);margin:6px 0}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.note{border-left:4px solid var(--ac);padding:10px 12px;background:var(--sf);border-radius:8px;font-size:.9rem;margin:12px 0}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+h2{font-size:1.1rem;margin:18px 0 6px}
+.f2{border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:8px 10px;margin:6px 0}
+.r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.r .nm{flex:1}
+.r b{color:var(--mu);font-weight:400;font-size:.75rem;min-width:24px}
+label{display:block;margin:6px 0;font-size:.88rem;color:var(--mu)}
+textarea{width:100%;font:inherit;font-size:.82rem;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);margin:6px 0;padding:8px}
+.tm{font-size:1.4rem;font-variant-numeric:tabular-nums;margin:6px}
+.gate{max-width:480px;margin:28px auto;background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:22px}
+@media print{#nav,.np,.sub,.lang,.toast{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h1"></h1>
+  <p class="sub" id="sb"></p>
+  <div class="bar" id="nav"></div>
+</header>
+<main id="c"></main>
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+/* ============================================================================
+   SUMBER DATA PASSWORD: GOOGLE SHEETS (DINAMIS)
+   Header berada di baris 3: No. | Nama Keluarga | Password | Status
+   ============================================================================ */
+var SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRhYsJ7b2LJUMSB-H2ev5zp-eFeDADGVbtjD-Ef8odoZbH6sPhL56N3EnUZFmIINvJl04FQdyN05gwr/pub?output=csv";
+var MAX_DEVICES_PER_PASSWORD = 3;
+
+var lang = "id", tab = "h", R = null, fc = -1, fs = -1, fq = "", XO = {}, TM = {}, wk = 0, sdu = 0, sfo = "", sq = "";
+var activePassword = "";
+var activeFamilyName = "";
+var isCheckingPass = false;
+var deviceId = "";
+
+function getOrCreateDeviceId() {
+  try {
+    var id = localStorage.getItem("pw_device_id_v1");
+    if (!id) {
+      id = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+      localStorage.setItem("pw_device_id_v1", id);
+    }
+    return id;
+  } catch (e) {
+    return "dev_fallback";
+  }
+}
+deviceId = getOrCreateDeviceId();
+
+function getDeviceMap() {
+  try {
+    return JSON.parse(localStorage.getItem("pw_pass_devices_v1") || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveDeviceMap(map) {
+  try {
+    localStorage.setItem("pw_pass_devices_v1", JSON.stringify(map));
+  } catch (e) {}
+}
+
+function parseCsvLine(line) {
+  var result = [], cur = "", inQuotes = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      result.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+async function fetchPasswordsFromSheet() {
+  var url = SHEET_CSV_URL + (SHEET_CSV_URL.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
+  var res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  var csvText = await res.text();
+  var lines = csvText.split(/\r?\n/).filter(function (l) { return l.trim() !== ""; });
+  var rows = [];
+
+  lines.forEach(function (line) {
+    var cols = parseCsvLine(line);
+    if (cols.length < 3) return;
+    var name = String(cols[1] || "").trim();
+    var pass = String(cols[2] || "").trim();
+    var status = String(cols[3] || "").trim();
+
+    // Lewati baris header
+    if (!pass || pass.toLowerCase() === "password" || name.toLowerCase() === "nama keluarga") return;
+
+    rows.push({
+      name: name || "Keluarga",
+      code: pass.toUpperCase(),
+      status: status
+    });
+  });
+
+  return rows;
+}
+
+function createEmptyWorkspace() {
+  return {
+    k: { n: "", d: "" },
+    f: {}, c: {}, p: {}, h: {}, a: {}, b: [],
+    pl: {}, sh: {}, sx: [], ap: [],
+    phones: [
+      { label: "Ibu", number: "" },
+      { label: "Ayah", number: "" },
+      { label: "Pengasuh", number: "" }
+    ],
+    dr: {}, lock: 0
+  };
+}
+
+var A = createEmptyWorkspace();
+
+function storageKeyForFamily(code) {
+  return "pw_fam_data_" + encodeURIComponent(String(code || "").trim().toUpperCase());
+}
+
+function loadFamilyData(code) {
+  var fresh = createEmptyWorkspace();
+  try {
+    var raw = localStorage.getItem(storageKeyForFamily(code));
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      for (var k in parsed) fresh[k] = parsed[k];
+    }
+  } catch (e) {}
+  if (!Array.isArray(fresh.phones) || fresh.phones.length < 3) {
+    fresh.phones = [
+      { label: "Ibu", number: (fresh.phones && fresh.phones[0] && fresh.phones[0].number) || "" },
+      { label: "Ayah", number: (fresh.phones && fresh.phones[1] && fresh.phones[1].number) || "" },
+      { label: "Pengasuh", number: (fresh.phones && fresh.phones[2] && fresh.phones[2].number) || "" }
+    ];
+  }
+  return fresh;
+}
+
+function sv() {
+  if (!activePassword) return;
+  try {
+    localStorage.setItem(storageKeyForFamily(activePassword), JSON.stringify(A));
+  } catch (e) {}
+}
+
+function toast(msg) {
+  var el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { el.style.display = "none"; }, 3000);
+}
+
+function p(s, i) {
+  var a = String(s || "").split("|");
+  return lang === "id" ? a[i || 0] : a[(i || 0) + 1];
+}
+
+function E(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;");
+}
+
+/* ============================================================================
+   LOGIN PASSWORD VIA GOOGLE SHEETS & BATAS MAKSIMAL 3 PERANGKAT
+   ============================================================================ */
+async function enterWithPassword(inputCode) {
+  var code = String(inputCode || "").trim().toUpperCase();
+  if (!code) return toast("Masukkan password keluarga terlebih dahulu.");
+  if (isCheckingPass) return;
+
+  isCheckingPass = true;
+  var btn = document.getElementById("gateBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Memeriksa..."; }
+
+  try {
+    var sheetRows = await fetchPasswordsFromSheet();
+    var found = sheetRows.find(function (item) {
+      return item.code === code;
+    });
+
+    if (!found) {
+      toast("Password tidak ditemukan. Pastikan password sesuai yang diberikan.");
+      return;
+    }
+
+    var stLower = String(found.status || "").toLowerCase();
+    if (stLower === "nonaktif" || stLower === "inactive" || stLower === "off" || stLower === "blocked") {
+      toast("Password ini sedang dinonaktifkan.");
+      return;
+    }
+
+    var map = getDeviceMap();
+    var devices = Array.isArray(map[code]) ? map[code] : [];
+    var existingIdx = devices.findIndex(function (d) { return d.id === deviceId; });
+
+    if (existingIdx < 0 && devices.length >= MAX_DEVICES_PER_PASSWORD) {
+      toast("Password ini sudah aktif di " + MAX_DEVICES_PER_PASSWORD + " perangkat. Logout salah satu perangkat dulu.");
+      return;
+    }
+
+    if (existingIdx >= 0) {
+      devices[existingIdx].lastActive = Date.now();
+      devices[existingIdx].ua = navigator.platform || "Perangkat";
+    } else {
+      devices.push({
+        id: deviceId,
+        ua: navigator.platform || "Perangkat",
+        lastActive: Date.now()
+      });
+    }
+    map[code] = devices;
+    saveDeviceMap(map);
+
+    activePassword = code;
+    activeFamilyName = found.name || "Keluarga";
+    try {
+      localStorage.setItem("pw_active_code_v1", code);
+      localStorage.setItem("pw_active_name_v1", activeFamilyName);
+    } catch (e) {}
+    A = loadFamilyData(code);
+    toast("Selamat datang, Keluarga " + activeFamilyName);
+    draw();
+  } catch (err) {
+    toast("Gagal memuat data dari Google Sheets. Pastikan koneksi internet aktif.");
+  } finally {
+    isCheckingPass = false;
+    var b = document.getElementById("gateBtn");
+    if (b) { b.disabled = false; b.textContent = "Masuk"; }
+  }
+}
+
+function logoutCurrentDevice() {
+  if (!activePassword) return;
+  var map = getDeviceMap();
+  var devices = Array.isArray(map[activePassword]) ? map[activePassword] : [];
+  map[activePassword] = devices.filter(function (d) { return d.id !== deviceId; });
+  saveDeviceMap(map);
+
+  activePassword = "";
+  activeFamilyName = "";
+  try {
+    localStorage.removeItem("pw_active_code_v1");
+    localStorage.removeItem("pw_active_name_v1");
+  } catch (e) {}
+  A = createEmptyWorkspace();
+  toast("Perangkat sudah di-logout.");
+  draw();
+}
+
+function removeDeviceFromPassword(code, targetDevId) {
+  var map = getDeviceMap();
+  var devices = Array.isArray(map[code]) ? map[code] : [];
+  map[code] = devices.filter(function (d) { return d.id !== targetDevId; });
+  saveDeviceMap(map);
+  if (targetDevId === deviceId && activePassword === code) {
+    activePassword = "";
+    activeFamilyName = "";
+    try {
+      localStorage.removeItem("pw_active_code_v1");
+      localStorage.removeItem("pw_active_name_v1");
+    } catch (e) {}
+  }
+  toast("Perangkat dihapus dari slot login.");
+  draw();
+}
+
+/* ============================================================================
+   FORMAT NOMOR TELEPON & TEMPLATE PESAN WHATSAPP (wa.me)
+   ============================================================================ */
+function normalizeWaPhone(raw) {
+  var digits = String(raw || "").replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+  else if (digits.startsWith("8")) digits = "62" + digits;
+  return digits;
+}
+
+function getFilledPhones() {
+  return (A.phones || [])
+    .map(function (item, idx) {
+      return {
+        idx: idx,
+        label: (item && item.label) || ("Kontak " + (idx + 1)),
+        raw: (item && item.number) || "",
+        wa: normalizeWaPhone(item && item.number)
+      };
+    })
+    .filter(function (x) { return Boolean(x.wa); });
+}
+
+function buildWaLink(phoneNumber, messageText) {
+  var clean = normalizeWaPhone(phoneNumber);
+  if (!clean) return "#";
+  return "https://wa.me/" + clean + "?text=" + encodeURIComponent(messageText);
+}
+
+function buildPlannerMessageForDay(d) {
+  var g = pg(d);
+  var DN = lang === "id" ? ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var dayName = DN[new Date(d + "T00:00:00").getDay()];
+  var childInfo = A.k.n ? " (" + A.k.n + ")" : "";
+
+  var lines = [
+    "📋 *RENCANA HARIAN" + childInfo.toUpperCase() + "*",
+    "Hari/Tanggal: " + dayName + ", " + d,
+    ""
+  ];
+
+  lines.push("🍽️ *List Menu Harian:*");
+  if (g.f && g.f.length) {
+    g.f.forEach(function (fi) {
+      var st = ST[(A.f[fi] || [0])[0]];
+      lines.push("- " + p(FL[fi].x) + (st !== "＋" ? " [" + st + "]" : ""));
+    });
+  } else {
+    lines.push("- Belum ada menu dipilih");
+  }
+
+  var needed = [];
+  (g.f || []).forEach(function (fi) {
+    needed.push(p(FL[fi].x));
+  });
+  if (g.s >= 0 && K[g.s]) {
+    p(K[g.s], 2).split(", ").forEach(function (m) {
+      if (m.trim()) needed.push(m.trim() + " (sensory)");
+    });
+  }
+  if (A.sx && A.sx.length) {
+    A.sx.forEach(function (x) {
+      if (x.trim()) needed.push(x.trim());
+    });
+  }
+
+  lines.push("");
+  lines.push("🛒 *List Bahan yang Dibutuhkan:*");
+  if (needed.length) {
+    needed.forEach(function (item) {
+      lines.push("- " + item);
+    });
+  } else {
+    lines.push("- Tidak ada bahan tambahan");
+  }
+
+  if (g.n && g.n.trim()) {
+    lines.push("");
+    lines.push("📝 *Catatan:* " + g.n.trim());
+  }
+
+  return lines.join("\n");
+}
+
+function buildWeeklyShoppingMessage(dts) {
+  var w = dts[0];
+  var fs = {}, ms = {};
+  dts.forEach(function (d) {
+    var g = pg(d);
+    (g.f || []).forEach(function (i) { fs[i] = 1; });
+    if (g.s >= 0 && K[g.s]) {
+      p(K[g.s], 2).split(", ").forEach(function (x) {
+        if (x.trim()) ms[x.trim()] = 1;
+      });
+    }
+  });
+
+  var lines = [
+    "🛒 *DAFTAR BELANJA MINGGUAN (" + dts[0] + " s/d " + dts[6] + ")*" + (A.k.n ? " - " + A.k.n : ""),
+    ""
+  ];
+
+  var fKeys = Object.keys(fs);
+  lines.push("🥗 *Bahan Makanan:*");
+  if (fKeys.length) {
+    fKeys.forEach(function (i) {
+      var chk = A.sh[w + "f" + i] ? "✅" : "⬜";
+      lines.push(chk + " " + p(FL[i].x));
+    });
+  } else {
+    lines.push("- (Kosong)");
+  }
+
+  var mKeys = Object.keys(ms);
+  lines.push("");
+  lines.push("🎨 *Bahan Sensory:*");
+  if (mKeys.length) {
+    mKeys.forEach(function (k2) {
+      var chk = A.sh[w + "m" + encodeURIComponent(k2)] ? "✅" : "⬜";
+      lines.push(chk + " " + k2);
+    });
+  } else {
+    lines.push("- (Kosong)");
+  }
+
+  lines.push("");
+  lines.push("➕ *Item Tambahan:*");
+  if (A.sx && A.sx.length) {
+    A.sx.forEach(function (x, i) {
+      var chk = A.sh[w + "x" + i] ? "✅" : "⬜";
+      lines.push(chk + " " + x);
+    });
+  } else {
+    lines.push("- (Kosong)");
+  }
+
+  return lines.join("\n");
+}
+
+function formatReadableDateTime(dateStr, timeStr) {
+  if (!dateStr) return "-";
+  var parts = dateStr.split("-");
+  var monthsId = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  var monthsEn = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var formattedDate = dateStr;
+  if (parts.length === 3) {
+    var y = parts[0];
+    var mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+    var d = parseInt(parts[2], 10);
+    formattedDate = d + " " + (lang === "id" ? monthsId[mIdx] : monthsEn[mIdx]) + " " + y;
+  }
+  return formattedDate + (timeStr ? " · Pukul " + timeStr : "");
+}
+
+function buildDoctorReminderMessage(appt) {
+  var childPart = A.k.n ? " untuk *" + A.k.n + "*" : "";
+  return [
+    "🩺 *PENGINGAT KONTROL DOKTER*" + childPart,
+    "• *Nama Dokter:* " + (appt.doctor || "-"),
+    "• *Tipe Kontrol:* " + (appt.type || "-"),
+    "• *Tanggal, Bulan, Tahun & Jam:* " + formatReadableDateTime(appt.date, appt.time)
+  ].join("\n");
+}
+
+function copyWeeklyShoppingList(dts) {
+  var text = buildWeeklyShoppingMessage(dts);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      toast("Daftar belanja mingguan berhasil disalin!");
+    }).catch(function () {
+      fallbackCopy(text);
+    });
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    toast("Daftar belanja mingguan berhasil disalin!");
+  } catch (e) {
+    toast("Gagal menyalin teks.");
+  }
+  document.body.removeChild(ta);
+}
+
+/* ============================================================================
+   KONTEN & MODUL APLIKASI
+   ============================================================================ */
+var UI = {
+  h1: "Ruang Kerja Orang Tua 0–5 Thn|Parent Workspace, Ages 0–5",
+  sb: "Akses password keluarga · Maks 3 perangkat · WhatsApp langsung|Family password access · Max 3 devices · Direct WhatsApp",
+  tip: "Ketuk status: ✅ aman · ⚠️ perhatikan · ❌ tunda. Tersimpan otomatis untuk keluarga ini.|Tap status: ✅ fine · ⚠️ watch · ❌ pause. Saved automatically for this family.",
+  pg: "hlm|pages",
+  mat: "Bahan|Materials",
+  safe: "Sesuaikan tekstur dengan usia dan kemampuan menelan anak. Alergen umum (telur, kacang, ikan, susu, kedelai, wijen): perhatikan riwayat keluarga dan konsultasikan ke dokter anak bila ada tanda alergi.|Match textures to your child’s age and swallowing skills. Common allergens (egg, peanut, fish, milk, soy, sesame): check family history and talk to your pediatrician if you see signs of allergy.",
+  dis: "Aplikasi ini adalah alat bantu organisasi dan aktivitas edukatif, bukan pengganti konsultasi dokter anak.|This app is an organizing and educational aid, not a substitute for pediatrician advice.",
+  st: "Sumber & Catatan|Sources & Notes",
+  why: "Mengapa isinya begini|Why it’s built this way",
+  bk: "Cadangan JSON Keluarga|Family JSON Backup",
+  bkh: "Salin teks ini untuk mencadangkan data keluarga ini. Tempel lalu tekan Impor untuk memulihkan.|Copy this text to back up this family’s data. Paste and press Import to restore.",
+  imp: "Impor|Import",
+  ok: "Berhasil diimpor|Imported",
+  er: "Format JSON tidak valid|Invalid JSON format",
+  tabs: [
+    ["h", "Beranda|Home"],
+    ["p", "Planner|Planner"],
+    ["t", "Makanan|Foods"],
+    ["s", "Sensory|Sensory"],
+    ["r", "Rutinitas|Routines"],
+    ["l", "Belajar|Learn"],
+    ["d", "Dokter|Doctor"],
+    ["g", "Kontak & Akses|Contacts & Access"],
+    ["a", "Info|About"]
+  ]
+};
+
+var B = [
+  ["MPASI & First Bites|6–12 bln|6–12 mo|~30", "Fase ini penuh kecemasan keamanan dan beban mencatat; tracker, log alergi, dan planner saling melengkapi.|This phase is full of safety worry and logging fatigue; tracker, allergy log and planner work together.",
+    ["Pelacak 100 Makanan (tab Makanan)|100 Foods Tracker (Foods tab)", "Planner menu + bahan + kirim ke WA pengasuh|Meal & material planner + send to caregiver WA", "Jadwal kontrol dokter + reminder WA otomatis|Doctor checkups + WhatsApp reminder template"]],
+  ["Toddler Bites & Sensory Starter|1–2 thn|1–2 yr|~42", "Anak mulai menolak makanan dan sulit fokus lama; kartu sensory dari barang rumah membantu aktivitas harian.|Toddlers start refusing food and have short attention spans; household sensory cards help daily play.",
+    ["25 Kartu Sensory dengan timer|25 Sensory Cards with timer", "Rutinitas harian & tugas sederhana|Daily rhythm & simple chores"]],
+  ["Little Explorer & Independence Kit|2–3 thn|2–3 yr|~55", "Puncak autonomy dan tantrum; potty training + calm-down mengurangi drama harian.|Peak autonomy and tantrums; potty training + calm-down reduce daily drama.",
+    ["Potty training 6 langkah + chart 14 hari|6-step potty training + 14-day chart", "Kartu tenang & timer gantian|Calm-down cards & turn timer"]],
+  ["Preschool Ready Kit|3–5 thn|3–5 yr|~80", "Fokus kesiapan huruf, angka, dan kebiasaan membaca buku bersama.|Focus on letters, numbers, and shared reading habits.",
+    ["Fonika A–Z & Angka 1–20|Phonics A–Z & Numbers 1–20", "100 Books Log|100 Books Log"]]
+];
+
+var F = [
+  ["Sayur|Veggies", "Wortel|Carrot;Labu kuning|Pumpkin;Brokoli|Broccoli;Bayam|Spinach;Kembang kol|Cauliflower;Kentang|Potato;Ubi jalar|Sweet potato;Zucchini|Zucchini;Buncis|Green beans;Kacang polong|Peas;Tomat|Tomato;Terong|Eggplant;Pakcoy|Bok choy;Seledri|Celery;Jagung manis|Sweet corn;Bit|Beetroot;Asparagus|Asparagus;Kubis|Cabbage;Labu siam|Chayote;Oyong|Luffa"],
+  ["Buah|Fruit", "Pisang|Banana;Alpukat|Avocado;Pepaya|Papaya;Mangga|Mango;Apel|Apple;Pir|Pear;Semangka|Watermelon;Melon|Melon;Buah naga|Dragon fruit;Stroberi|Strawberry;Bluberi|Blueberry;Kiwi|Kiwi;Jeruk manis|Orange;Persik|Peach;Plum|Plum;Kurma|Dates;Belimbing|Starfruit;Jambu biji|Guava;Sawo|Sapodilla;Beri campur|Mixed berries"],
+  ["Protein hewani|Animal protein", "Telur ayam|Chicken egg;Ayam|Chicken;Daging sapi|Beef;Hati ayam|Chicken liver;Hati sapi|Beef liver;Salmon|Salmon;Kembung|Mackerel;Patin/lele|Catfish;Tuna|Tuna;Udang|Shrimp;Telur puyuh|Quail egg;Bebek|Duck;Keju|Cheese;Yogurt plain|Plain yogurt;Kefir|Kefir"],
+  ["Protein nabati|Plant protein", "Tahu|Tofu;Tempe|Tempeh;Kacang merah|Kidney beans;Kacang hijau|Mung beans;Kacang hitam|Black beans;Lentil|Lentils;Edamame|Edamame;Selai kacang|Peanut butter;Selai almond|Almond butter;Tahu sutera|Silken tofu"],
+  ["Karbohidrat|Carbs", "Nasi putih|White rice;Beras merah|Brown rice;Oat gulung|Rolled oats;Quick oat|Quick oats;Pasta kecil|Small pasta;Bihun|Rice vermicelli;Singkong|Cassava;Talas|Taro;Roti gandum|Wholemeal bread;Quinoa|Quinoa;Couscous|Couscous;Polenta|Polenta"],
+  ["Lemak sehat|Healthy fats", "Minyak zaitun|Olive oil;Mentega tawar|Unsalted butter;Santan|Coconut milk;Minyak alpukat|Avocado oil;Wijen/tahini|Sesame/tahini;Chia|Chia seeds;Rami|Flaxseed;Kelapa parut|Grated coconut"],
+  ["Bumbu|Herbs & spices", "Bawang putih|Garlic;Bawang merah|Shallot;Jahe|Ginger;Kunyit|Turmeric;Kayu manis|Cinnamon;Daun salam|Bay leaf;Ketumbar|Coriander;Jintan|Cumin;Oregano/basil|Oregano/basil;Peterseli|Parsley"],
+  ["Lainnya|Other", "Air matang|Boiled water;ASI/sufor|Breast milk/formula;Kaldu homemade|Homemade broth;Hummus|Hummus;Egg muffin|Egg muffin"]
+];
+
+var K = [
+  "Beras & Sendok|Rice & Spoon|Beras, 2 mangkuk, sendok|Rice, 2 bowls, spoon",
+  "Es Batu Mencair|Melting Ice|Es batu, nampan|Ice cubes, tray",
+  "Spons Air Sabun|Soapy Sponge|Spons, air sabun, baskom|Sponges, soapy water, basin",
+  "Gel Warna Zip-lock|Color Gel Bag|Zip-lock, cat air, selotip|Zip bag, paint, tape",
+  "Cari Mainan di Oat|Oat Treasure Hunt|Oat, mainan kecil|Oats, small toys",
+  "Merangkai Pasta|Pasta Threading|Makaroni berlubang, tali|Penne, string",
+  "Lap Tumpahan|Wipe the Spill|Gelas kecil, kain lap|Small cup, cloth",
+  "Pom-pom Warna|Pom-pom Match|Pom-pom, wadah warna|Pom-poms, colored bowls",
+  "Sortir Cetakan Es|Ice Tray Sorting|Cetakan es, kancing besar|Ice tray, large buttons",
+  "Jalan Selotip|Tape Walk|Selotip kertas|Masking tape",
+  "Kantong Aroma|Smell Pouches|Teh, jeruk, kain|Tea, citrus, cloth",
+  "Jeli Dadu|Jelly Cubes|Agar-agar dadu|Agar jelly cubes",
+  "Celah Kardus|Cardboard Slot|Kardus, koin besar|Box, large tokens",
+  "Buka-Tutup Wadah|Open & Close|3 wadah bertutup|3 lidded containers",
+  "Gosok Tekstur|Texture Rubbing|Kertas, krayon, daun|Paper, crayon, leaves",
+  "Mandi Boneka|Doll Bath|Boneka, sikat lembut|Doll, soft brush",
+  "Magnet Harta Karun|Magnet Treasure|Magnet, benda logam|Magnet, metal items",
+  "Cari Warna|Color Hunt|3 kartu warna|3 color cards",
+  "Busa Sabun|Foam Play|Busa sabun, nampan|Soap foam, tray",
+  "Tarik Kain|Cloth Pull|Kotak tisu bekas, kain|Empty tissue box, cloths",
+  "Rice Shaker|Rice Shaker|Botol, beras (tutup rapat)|Bottle, rice (sealed tight)",
+  "Tepuk Balon|Balloon Tap|Balon (awasi)|Balloon (supervise)",
+  "Kolase Daun|Leaf Collage|Daun, lem stik|Leaves, glue stick",
+  "Gayung Air|Water Scoop|Gayung, ember|Scoop, buckets",
+  "Lipat Kain|Fold the Cloth|Handuk kecil|Small towels"
+];
+
+var FL = [];
+F.forEach(function (c, ci) {
+  c[1].split(";").forEach(function (x) {
+    FL.push({ x: x, c: ci });
+  });
+});
+
+var U = {
+  kid: "Profil anak|Child profile",
+  nm: "Nama anak|Child’s name",
+  dob: "Tanggal lahir|Date of birth",
+  noph: "Isi tanggal lahir untuk mengaktifkan modul sesuai usia.|Enter a date of birth to activate age-based modules.",
+  ph: "Fase aktif|Active phase",
+  prog: "Makanan dicoba|Foods tried",
+  today: "Fokus hari ini|Today’s focus",
+  fuss: "Anak rewel / antre? Pilih aktivitas acak|Fussy or waiting? Pick a random activity",
+  all: "Semua|All",
+  un: "Belum|Untried",
+  al: "Alergen umum|Common allergens",
+  note: "Catatan reaksi|Reaction note",
+  date: "Tanggal coba|Date tried",
+  watch: "Pantau 3 hari sampai|Watch 3 days until",
+  sr: "Cari…|Search…",
+  tmr: "mnt|min",
+  done: "Selesai!|Time’s up!",
+  ps: "Turunkan celana|Pants down;Duduk|Sit;Buang air|Go;Lap|Wipe;Siram|Flush;Cuci tangan|Wash hands",
+  pot: "Langkah potty|Potty steps",
+  chart: "Chart potty 2 minggu (☀️ siang / 🌙 malam)|2-week potty chart (☀️ day / 🌙 night)",
+  day: "Hari|Day",
+  calm: "Kartu tenang|Calm-down cards",
+  cs: "Tarik napas balon|Balloon breath;Peluk mama/papa|Hug mum or dad;Minum air|Drink water;Remas bantal|Squeeze a pillow;Pojok tenang|Quiet corner;Hitung 1–5|Count 1–5",
+  pick: "Pilih satu|Pick one",
+  chor: "Tugas hari ini|Today’s chores",
+  chs: "Mainan ke keranjang|Toys in basket;Baju kotor ke hamper|Dirty clothes in hamper;Buang tisu|Tissue in bin;Lap meja|Wipe the table",
+  turn: "Timer gantian|Turn-taking timer",
+  tn: "Giliran Kakak|Older sibling’s turn;Giliran Adik|Younger sibling’s turn",
+  abc: "Fonika A–Z (ketuk jika sudah)|Phonics A–Z (tap when done)",
+  num: "Angka 1–20|Numbers 1–20",
+  bks: "100 Books Log|100 Books Log",
+  bt: "Judul buku|Book title",
+  add: "Tambah|Add",
+  gf: "Nama|Name;Usia|Age;Gol. darah|Blood type;Alergi|Allergies;Obat/dosis|Meds/dose;Kontak ortu|Parent contact;Dokter|Doctor;Jam tidur|Sleep times;Jam makan|Meal times",
+  lock: "Kunci (baca-saja)|Lock (read-only)",
+  hint: "Ditandai ⚠️/❌ di tracker|Flagged ⚠️/❌ in tracker"
+};
+
+var U2 = {
+  now: "Pekan ini|This week",
+  fd: "Makanan hari ini|Foods today",
+  sn: "Sensory|Sensory",
+  nt: "Catatan|Notes",
+  sug: "Saran otomatis|Auto-suggest",
+  shop: "Belanja pekan ini|Shopping this week",
+  copyShop: "Salin Daftar Belanja|Copy Shopping List",
+  sendShopWa: "Kirim Belanja ke WA|Send Shopping via WA",
+  sfood: "Bahan makanan|Food items",
+  smat: "Bahan sensory|Sensory materials",
+  xt: "Tambah item belanja manual…|Add custom item…",
+  ap: "Jadwal kontrol dokter|Doctor checkups",
+  adt: "Tambah jadwal kontrol|Add checkup",
+  docName: "Nama dokter (mis. dr. Maya, Sp.A)|Doctor name (e.g. Dr. Maya)",
+  ctrlType: "Tipe kontrol (mis. Imunisasi / Rutin)|Checkup type (e.g. Routine / Vaccine)",
+  ctrlDate: "Tanggal kontrol|Checkup date",
+  ctrlTime: "Jam kontrol|Checkup time",
+  sum: "Ringkasan untuk dokter|Summary for the doctor",
+  g: "BB (kg)|Weight (kg);TB (cm)|Height (cm);LK (cm)|Head circ. (cm);Vaksin & obat|Vaccines & meds;Pertanyaan untuk dokter|Questions for the doctor",
+  rec: "Makanan baru 30 hari terakhir|New foods, last 30 days",
+  rx: "Reaksi / ditunda|Reactions / paused",
+  dur: "mnt|min"
+};
+
+var ST = ["＋", "✅", "⚠️", "❌"];
+var FOC = "m,t,m,t,t,m,l,c,c,g,s,t,m,c,t,l,c,c,t,m,s,g,s,g,l".split(",");
+var DUR = [10, 5, 10, 10, 15, 15, 5, 10, 10, 10, 5, 10, 10, 10, 10, 10, 10, 10, 10, 5, 5, 5, 15, 10, 5];
+var FN = { m: "Motorik halus|Fine motor", t: "Taktil|Tactile", g: "Motorik kasar|Gross motor", c: "Kognitif|Cognitive", s: "Indra|Senses", l: "Kemandirian|Independence" };
+var RE = /egg|peanut|almond|salmon|mackerel|catfish|tuna|shrimp|cheese|yogurt|kefir|tofu|tempeh|edamame|sesame|bread|pasta|couscous|butter/i;
+
+function td(d) {
+  d = d || new Date();
+  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+function ad(s, n) {
+  var d = new Date(s + "T00:00:00");
+  d.setDate(d.getDate() + n);
+  return td(d);
+}
+function mo() {
+  if (!A.k.d) return null;
+  var d = new Date(A.k.d), n = new Date();
+  return (n.getFullYear() - d.getFullYear()) * 12 + n.getMonth() - d.getMonth() - (n.getDate() < d.getDate() ? 1 : 0);
+}
+function ag(m) {
+  var b = lang === "id" ? ["bln", "thn"] : ["mo", "yr"];
+  return m < 24 ? m + " " + b[0] : Math.floor(m / 12) + " " + b[1] + (m % 12 ? " " + m % 12 + " " + b[0] : "");
+}
+
+function tg(o, k, el) {
+  A[o][k] = A[o][k] ? 0 : 1;
+  el.classList.toggle("on");
+  sv();
+}
+function tm(id, s) {
+  clearInterval(TM[id]);
+  var r = s;
+  function f() {
+    var e = document.getElementById(id);
+    if (!e) { clearInterval(TM[id]); return; }
+    e.textContent = r > 0 ? Math.floor(r / 60) + ":" + ("0" + r % 60).slice(-2) : p(U.done);
+  }
+  f();
+  TM[id] = setInterval(function () {
+    r--;
+    f();
+    if (r <= 0) clearInterval(TM[id]);
+  }, 1000);
+}
+function tb(id, a) {
+  return a.map(function (m) {
+    return '<button class="np" onclick="tm(\'' + id + '\',' + m * 60 + ')">' + m + " " + p(U.tmr) + "</button> ";
+  }).join("") + '<span class="tm" id="' + id + '"></span>';
+}
+function rnd() { R = Math.floor(Math.random() * 25); setT("s"); }
+function setL(l) { lang = l; document.documentElement.lang = l; draw(); }
+function setT(t) { tab = t; draw(); window.scrollTo(0, 0); }
+function flt(v) {
+  v = v.toLowerCase();
+  document.querySelectorAll(".cd").forEach(function (e) {
+    e.style.display = e.dataset.n.indexOf(v) > -1 ? "" : "none";
+  });
+}
+
+function cy(i) {
+  var r = A.f[i] || [0, "", ""];
+  var nextSt = (r[0] + 1) % 4;
+  r[0] = nextSt;
+  r[1] = nextSt ? (r[1] || td()) : "";
+  A.f[i] = r;
+  sv();
+  fl();
+  if (tab === "p" || tab === "h" || tab === "t") draw();
+}
+
+function sd(i, k, v) {
+  var r = A.f[i] || [0, "", ""];
+  r[k] = v;
+  A.f[i] = r;
+  sv();
+  if (k === 1) fl();
+}
+
+function xp(i) { XO[i] = !XO[i]; fl(); }
+function sf(a, b) { fc = a; fs = b; fl(); }
+
+function fl() {
+  var el = document.getElementById("fl");
+  if (!el) return;
+  var h = '<div class="bar" style="margin:6px 0">' +
+    [[-1, "All"]].concat(F.map(function (c, i) { return [i, c[0]]; })).map(function (c) {
+      return '<button class="' + (fc === c[0] ? "on" : "") + '" onclick="sf(' + c[0] + ',fs)">' + (c[0] < 0 ? p(U.all) : p(c[1])) + "</button>";
+    }).join("") + "</div>";
+
+  h += '<div class="bar" style="margin:6px 0">' +
+    [[-1, p(U.all)], [0, p(U.un)], [1, "✅"], [2, "⚠️"], [3, "❌"], [9, p(U.al)]].map(function (c) {
+      return '<button class="' + (fs === c[0] ? "on" : "") + '" onclick="sf(fc,' + c[0] + ')">' + c[1] + "</button>";
+    }).join("") + "</div>";
+
+  FL.forEach(function (o, i) {
+    var r = A.f[i] || [0, "", ""];
+    if (fc >= 0 && o.c !== fc) return;
+    if (fs === 9) { if (!RE.test(o.x.split("|")[1])) return; }
+    else if (fs >= 0 && r[0] !== fs) return;
+    if (fq && o.x.toLowerCase().indexOf(fq) < 0) return;
+
+    h += '<div class="f2"><div class="r"><b>' + (i + 1) + '</b><span class="nm">' + p(o.x) + '</span>' +
+      '<button onclick="cy(' + i + ')">' + ST[r[0]] + '</button>' +
+      '<button onclick="xp(' + i + ')">✎</button></div>';
+
+    if (XO[i]) {
+      h += '<label>' + p(U.date) + '<input type="date" value="' + E(r[1]) + '" onchange="sd(' + i + ',1,this.value)"></label>' +
+        '<label>' + p(U.note) + '<input value="' + E(r[2]) + '" onchange="sd(' + i + ',2,this.value)"></label>';
+      if (r[1]) {
+        var d = new Date(r[1]);
+        d.setDate(d.getDate() + 3);
+        h += '<div class="why">' + p(U.watch) + " " + td(d) + "</div>";
+      }
+    }
+    h += "</div>";
+  });
+  el.innerHTML = h;
+}
+
+function tf() {
+  var g = A.pl[td()];
+  return g && g.f.length ? '<div class="why">' + p(U2.fd) + ": " + g.f.map(function (i) {
+    return p(FL[i].x) + " " + ST[(A.f[i] || [0])[0]];
+  }).join(", ") + "</div>" : "";
+}
+
+function Hm() {
+  var m = mo(), ph = m == null ? -1 : (m < 12 ? 0 : m < 24 ? 1 : m < 36 ? 2 : 3);
+  var h = '<div class="card"><h3>' + p(U.kid) + '</h3><input placeholder="' + p(U.nm) + '" value="' + E(A.k.n) + '" onchange="A.k.n=this.value;sv();draw()"><label>' + p(U.dob) + '<input type="date" value="' + E(A.k.d) + '" onchange="A.k.d=this.value;sv();draw()"></label></div>';
+  if (ph < 0) h += '<div class="note">' + p(U.noph) + "</div>";
+  else {
+    var b = B[ph];
+    h += '<div class="card"><div class="tag">' + E(A.k.n) + " · " + ag(m) + '</div><h3>' + p(U.ph) + ": " + b[0].split("|")[0] + '</h3><ul>' + b[2].map(function (x) { return "<li>" + p(x) + "</li>"; }).join("") + "</ul></div>";
+  }
+  var n = 0;
+  for (var k in A.f) if (A.f[k][0]) n++;
+  var pl = A.pl && A.pl[td()], j = pl && pl.s >= 0 ? pl.s : Math.floor(Date.now() / 864e5) % 25;
+  return h + '<div class="card"><h3>' + p(U.prog) + ": " + n + '/100</h3><button class="np" onclick="setT(\'t\')">' + p(UI.tabs[2][1]) + '</button></div>' +
+    '<div class="card"><h3>' + p(U.today) + '</h3>' + tf() + '<div class="tag">' + p(K[j], 0) + '</div><div class="why">' + p(UI.mat) + ": " + p(K[j], 2) + '</div><p><button class="np" onclick="rnd()">' + p(U.fuss) + "</button></p></div>";
+}
+
+function Fd() {
+  return '<div class="note">' + p(UI.tip) + '</div><input placeholder="' + p(U.sr) + '" oninput="fq=this.value.toLowerCase();fl()"><div id="fl"></div><div class="note">' + p(UI.safe) + "</div>";
+}
+
+function sc(a, b) { sdu = a; sfo = b; draw(); }
+function Sn() {
+  var h = '<div class="card np">' + tb("ts", [5, 10, 15]) + '</div><input value="' + E(sq) + '" placeholder="' + p(U.sr) + '" oninput="sq=this.value.toLowerCase();flt(sq)">' +
+    '<div class="bar" style="margin:6px 0">' + [0, 5, 10, 15].map(function (m) {
+      return '<button class="' + (sdu === m ? "on" : "") + '" onclick="sc(' + m + ',sfo)">' + (m ? m + " " + p(U2.dur) : p(U.all)) + "</button>";
+    }).join("") + "</div>" +
+    '<div class="bar" style="margin:6px 0">' + [""].concat(Object.keys(FN)).map(function (k) {
+      return '<button class="' + (sfo === k ? "on" : "") + '" onclick="sc(sdu,\'' + k + '\')">' + (k ? p(FN[k]) : p(U.all)) + "</button>";
+    }).join("") + "</div>";
+  if (R !== null) h += '<div class="card" style="border-color:var(--ac)"><div class="tag">★ #' + (R + 1) + "</div><h3>" + p(K[R], 0) + '</h3><div class="why">' + p(UI.mat) + ": " + p(K[R], 2) + "</div></div>";
+  h += '<div class="grid">';
+  K.forEach(function (k, j) {
+    if (sdu && DUR[j] !== sdu) return;
+    if (sfo && FOC[j] !== sfo) return;
+    h += '<div class="card cd" data-n="' + E(k.toLowerCase()) + '"><div class="tag">#' + (j + 1) + " · " + DUR[j] + " " + p(U2.dur) + " · " + p(FN[FOC[j]]) + "</div><h3>" + p(k, 0) + '</h3><div class="why">' + p(UI.mat) + ": " + p(k, 2) + "</div></div>";
+  });
+  return h + '</div><div class="note">' + p(UI.safe) + "</div>";
+}
+
+function wd() {
+  var n = new Date(), w = (n.getDay() + 6) % 7;
+  n.setDate(n.getDate() - w + wk * 7);
+  var a = [];
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(n);
+    d.setDate(n.getDate() + i);
+    a.push(td(d));
+  }
+  return a;
+}
+function pg(d) { return A.pl[d] || (A.pl[d] = { f: [], s: -1, n: "" }); }
+function pa(d, v) { if (v === "" || pg(d).f.indexOf(+v) > -1) return; pg(d).f.push(+v); sv(); draw(); }
+function pr(d, i) { var g = pg(d); g.f.splice(g.f.indexOf(i), 1); sv(); draw(); }
+function ps(d, v) { pg(d).s = +v; sv(); draw(); }
+function pn(d, v) { pg(d).n = v; sv(); }
+function sk(k, el) { A.sh[k] = A.sh[k] ? 0 : 1; el.classList.toggle("on"); sv(); }
+function sug(d) {
+  var g = pg(d);
+  [0, 1].forEach(function (c) {
+    var a = [];
+    FL.forEach(function (o, i) {
+      var r = A.f[i];
+      if (o.c === c && (!r || !r[0]) && g.f.indexOf(i) < 0) a.push(i);
+    });
+    if (a.length) g.f.push(a[Math.floor(Math.random() * a.length)]);
+  });
+  if (g.s < 0) g.s = Math.floor(Math.random() * 25);
+  sv();
+  draw();
+}
+
+function Pl() {
+  var dts = wd(), t = td(), DN = lang === "id" ? ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var filledPhones = getFilledPhones();
+  var caregiverPhone = (A.phones && A.phones[2] && normalizeWaPhone(A.phones[2].number)) || (filledPhones[0] ? filledPhones[0].wa : "");
+
+  var h = '<div class="bar np"><button onclick="wk--;draw()">‹</button><b>' + dts[0].slice(5) + " → " + dts[6].slice(5) + '</b><button onclick="wk++;draw()">›</button><button onclick="wk=0;draw()">' + p(U2.now) + "</button></div>";
+  var fo = '<option value="">＋ ' + p(U2.fd) + "</option>" + F.map(function (c, ci) {
+    return '<optgroup label="' + p(c[0]) + '">' + FL.map(function (o, i) {
+      return o.c === ci ? '<option value="' + i + '">' + p(o.x) + "</option>" : "";
+    }).join("") + "</optgroup>";
+  }).join("");
+  var so = '<option value="-1">— ' + p(U2.sn) + " —</option>" + K.map(function (k, j) {
+    return '<option value="' + j + '">' + p(k, 0) + "</option>";
+  }).join("");
+  var fs = {}, ms = {};
+
+  dts.forEach(function (d) {
+    var g = pg(d);
+    var dayMsg = buildPlannerMessageForDay(d);
+    var waLinksDay = filledPhones.length
+      ? filledPhones.map(function (ph) {
+          return '<a class="btn-wa np" href="' + E(buildWaLink(ph.wa, dayMsg)) + '" target="_blank" rel="noopener">💬 WA ' + E(ph.label) + '</a>';
+        }).join(" ")
+      : '<a class="btn-wa np" href="' + E(buildWaLink("", dayMsg)) + '" target="_blank" rel="noopener">💬 Buka Template WA</a>';
+
+    h += '<div class="card"' + (d === t ? ' style="border-color:var(--ac)"' : "") + '><h3>' + DN[new Date(d + "T00:00:00").getDay()] + " " + d.slice(5) + (d === t ? " ★" : "") + '</h3><div class="fl">' +
+      g.f.map(function (i) {
+        fs[i] = 1;
+        return '<span class="f"><span>' + p(FL[i].x) + '</span><button onclick="cy(' + i + ')">' + ST[(A.f[i] || [0])[0]] + '</button><button onclick="pr(\'' + d + "'," + i + ')">✕</button></span>';
+      }).join("") +
+      '</div><select onchange="pa(\'' + d + '\',this.value)">' + fo + '</select>' +
+      '<select onchange="ps(\'' + d + '\',this.value)">' + so.replace('value="' + g.s + '"', 'value="' + g.s + '" selected') + "</select>";
+    if (g.s >= 0) p(K[g.s], 2).split(", ").forEach(function (x) {
+      if (x.trim()) ms[encodeURIComponent(x.trim())] = x.trim();
+    });
+    h += '<input placeholder="' + p(U2.nt) + '" value="' + E(g.n) + '" onchange="pn(\'' + d + '\',this.value)">' +
+      '<div class="bar np" style="margin-top:6px">' +
+      '<button onclick="sug(\'' + d + '\')">✨ ' + p(U2.sug) + '</button>' +
+      waLinksDay +
+      '</div></div>';
+  });
+
+  var w = dts[0];
+  var weeklyShopMsg = buildWeeklyShoppingMessage(dts);
+  var shopWaButtons = filledPhones.length
+    ? filledPhones.map(function (ph) {
+        return '<a class="btn-wa np" href="' + E(buildWaLink(ph.wa, weeklyShopMsg)) + '" target="_blank" rel="noopener">💬 WA ' + E(ph.label) + '</a>';
+      }).join(" ")
+    : '<a class="btn-wa np" href="' + E(buildWaLink(caregiverPhone, weeklyShopMsg)) + '" target="_blank" rel="noopener">💬 ' + p(U2.sendShopWa) + '</a>';
+
+  h += '<div class="card"><div class="r" style="margin-bottom:8px"><h3 style="margin:0;flex:1">🛒 ' + p(U2.shop) + '</h3>' +
+    '<div class="bar np">' +
+    '<button class="on" onclick="copyWeeklyShoppingList(wd())">📋 ' + p(U2.copyShop) + '</button>' +
+    shopWaButtons +
+    '</div></div>' +
+    '<b>' + p(U2.sfood) + '</b><div class="fl">' + Object.keys(fs).map(function (i) {
+      var k = w + "f" + i;
+      return '<button class="' + (A.sh[k] ? "on" : "") + '" onclick="sk(\'' + k + '\',this)">' + p(FL[i].x) + "</button>";
+    }).join("") + '</div><b>' + p(U2.smat) + '</b><div class="fl">' + Object.keys(ms).map(function (k2) {
+      var k = w + "m" + k2;
+      return '<button class="' + (A.sh[k] ? "on" : "") + '" onclick="sk(\'' + k + '\',this)">' + E(ms[k2]) + "</button>";
+    }).join("") + '</div><div class="fl" style="margin-top:6px">' + (A.sx || []).map(function (x, i) {
+      var k = w + "x" + i;
+      return '<button class="' + (A.sh[k] ? "on" : "") + '" onclick="sk(\'' + k + '\',this)">' + E(x) + "</button>";
+    }).join("") + '</div><input id="sxi" placeholder="' + p(U2.xt) + '" onchange="if(this.value.trim()){A.sx.push(this.value.trim());sv();draw()}"></div>';
+  return h;
+}
+
+function Rt() {
+  var h = '<div class="card"><h3>' + p(U.pot) + "</h3><ol>" + U.ps.split(";").map(function (x) { return "<li>" + p(x) + "</li>"; }).join("") + "</ol><h3>" + p(U.chart) + '</h3><div class="fl">';
+  for (var d = 1; d <= 14; d++) {
+    h += '<div class="f"><b>' + p(U.day) + " " + d + '</b><button class="' + (A.p["a" + d] ? "on" : "") + '" onclick="tg(\'p\',\'a' + d + '\',this)">☀️</button><button class="' + (A.p["n" + d] ? "on" : "") + '" onclick="tg(\'p\',\'n' + d + '\',this)">🌙</button></div>';
+  }
+  var t = td();
+  h += '</div></div><div class="card"><h3>' + p(U.calm) + '</h3><p class="tm" id="cm"></p><button class="np" onclick="var a=U.cs.split(\';\');document.getElementById(\'cm\').textContent=p(a[Math.floor(Math.random()*a.length)])">' + p(U.pick) + "</button><ul>" + U.cs.split(";").map(function (x) { return "<li>" + p(x) + "</li>"; }).join("") + '</ul></div>' +
+    '<div class="card"><h3>' + p(U.chor) + '</h3><div class="fl">' + U.chs.split(";").map(function (x, i) {
+      return '<button class="' + (A.h[t + i] ? "on" : "") + '" onclick="tg(\'h\',\'' + t + i + '\',this)">' + p(x) + "</button>";
+    }).join("") + '</div></div>' +
+    '<div class="card"><h3>' + p(U.turn) + '</h3><button id="who" class="np" onclick="this.dataset.i=1-(+this.dataset.i||0);this.textContent=p(U.tn.split(\';\')[this.dataset.i])">' + p(U.tn.split(";")[0]) + "</button> " + tb("tt", [3, 5]) + "</div>";
+  return h;
+}
+
+function bkc(i) { A.b[i].r = (A.b[i].r + 1) % 6; sv(); draw(); }
+function Ln() {
+  var h = '<div class="card"><h3>' + p(U.abc) + '</h3><div class="fl">';
+  for (var i = 0; i < 26; i++) {
+    var L = String.fromCharCode(65 + i);
+    h += '<button class="' + (A.a[L] ? "on" : "") + '" onclick="tg(\'a\',\'' + L + '\',this)">' + L + "</button>";
+  }
+  h += '</div></div><div class="card"><h3>' + p(U.num) + '</h3><div class="fl">';
+  for (i = 1; i <= 20; i++) {
+    h += '<button class="' + (A.a["N" + i] ? "on" : "") + '" onclick="tg(\'a\',\'N' + i + '\',this)">' + i + "</button>";
+  }
+  return h + '</div></div><div class="card"><h3>' + p(U.bks) + ": " + A.b.length + '/100</h3><input id="bk" placeholder="' + p(U.bt) + '"><button class="np" onclick="var v=document.getElementById(\'bk\').value.trim();if(v){A.b.push({t:v,r:0});sv();draw()}">' + p(U.add) + "</button>" +
+    A.b.map(function (b, i) {
+      return '<div class="r f2"><span class="nm">' + E(b.t) + '</span><button onclick="bkc(' + i + ')">' + ("★".repeat(b.r) || "☆") + '</button><button onclick="A.b.splice(' + i + ',1);sv();draw()">✕</button></div>';
+    }).join("") + "</div>";
+}
+
+function addDoctorCheckup() {
+  var doc = (document.getElementById("docName").value || "").trim();
+  var typ = (document.getElementById("ctrlType").value || "").trim();
+  var dt = (document.getElementById("ctrlDate").value || "").trim();
+  var tmVal = (document.getElementById("ctrlTime").value || "").trim();
+  if (!dt) return toast("Pilih tanggal kontrol dokter terlebih dahulu.");
+
+  A.ap.push({
+    doctor: doc || "Dokter Anak",
+    type: typ || "Kontrol Rutin",
+    date: dt,
+    time: tmVal || "09:00"
+  });
+  A.ap.sort(function (a, b) {
+    return (a.date + " " + a.time) < (b.date + " " + b.time) ? -1 : 1;
+  });
+  sv();
+  draw();
+}
+
+function Dk() {
+  var m = mo();
+  var filledPhones = getFilledPhones();
+
+  var h = '<div class="card"><h3>' + p(U2.ap) + '</h3>' +
+    '<div class="row2">' +
+      '<input id="docName" placeholder="' + p(U2.docName) + '">' +
+      '<input id="ctrlType" placeholder="' + p(U2.ctrlType) + '">' +
+    '</div>' +
+    '<div class="row2">' +
+      '<label>' + p(U2.ctrlDate) + '<input type="date" id="ctrlDate"></label>' +
+      '<label>' + p(U2.ctrlTime) + '<input type="time" id="ctrlTime" value="09:00"></label>' +
+    '</div>' +
+    '<button class="np" onclick="addDoctorCheckup()">+ ' + p(U2.adt) + "</button>";
+
+  if (!A.ap.length) {
+    h += '<div class="why" style="margin-top:8px">Belum ada jadwal kontrol dokter.</div>';
+  } else {
+    h += A.ap.map(function (appt, i) {
+      var msg = buildDoctorReminderMessage(appt);
+      var waButtons = filledPhones.length
+        ? filledPhones.map(function (ph) {
+            return '<a class="btn-wa np" href="' + E(buildWaLink(ph.wa, msg)) + '" target="_blank" rel="noopener">💬 Kirim ke ' + E(ph.label) + '</a>';
+          }).join(" ")
+        : '<div class="why">Isi minimal 1 nomor telepon di tab <b>Kontak & Akses</b> agar tombol WA langsung mengarah ke nomor tujuan. <a class="btn-wa np" href="' + E(buildWaLink("", msg)) + '" target="_blank" rel="noopener">💬 Buka Draft WA</a></div>';
+
+      return '<div class="f2"><div class="r">' +
+        '<span class="nm"><b>' + E(formatReadableDateTime(appt.date, appt.time)) + '</b> · ' + E(appt.doctor) + ' (' + E(appt.type) + ')</span>' +
+        '<button onclick="A.ap.splice(' + i + ',1);sv();draw()">✕</button>' +
+        '</div>' +
+        '<div class="bar np" style="margin-top:6px">' + waButtons + '</div></div>';
+    }).join("");
+  }
+  h += "</div>";
+
+  var c30 = ad(td(), -30), nw = [], rx = [], n = 0;
+  FL.forEach(function (o, i) {
+    var r = A.f[i];
+    if (!r || !r[0]) return;
+    n++;
+    if (r[1] && r[1] >= c30) nw.push(p(o.x) + " (" + r[1].slice(5) + ")");
+    if (r[0] > 1) rx.push(ST[r[0]] + " " + p(o.x) + (r[2] ? ": " + E(r[2]) : ""));
+  });
+  h += '<div class="card"><h3>' + p(U2.sum) + "</h3><p>" + E(A.k.n) + (m == null ? "" : " · " + ag(m)) + " · " + p(U.prog) + ": " + n + "/100</p>";
+  U2.g.split(";").forEach(function (x, i) {
+    h += "<label>" + p(x) + '<input value="' + E(A.dr["k" + i]) + '" onchange="A.dr[\'k' + i + '\']=this.value;sv()"></label>';
+  });
+  return h + "<b>" + p(U2.rec) + "</b><ul>" + (nw.map(function (x) { return "<li>" + x + "</li>"; }).join("") || "<li>–</li>") +
+    "</ul><b>" + p(U2.rx) + "</b><ul>" + (rx.map(function (x) { return "<li>" + x + "</li>"; }).join("") || "<li>–</li>") + "</ul></div>";
+}
+
+function Cg() {
+  var m = mo(), fl2 = [];
+  FL.forEach(function (o, i) {
+    var r = A.f[i];
+    if (r && r[0] > 1) fl2.push(p(o.x));
+  });
+
+  // 1. Form 3 Nomor Telepon (Minimal 1 terisi, opsional sampai 3)
+  var phonesHtml = '<div class="card"><h3>📱 Nomor Telepon Reminder WhatsApp (1–3 Nomor)</h3>' +
+    '<div class="why">Minimal 1 nomor terisi; nomor ke-2 dan ke-3 opsional. Dipakai untuk tombol WA langsung di Planner & Kontrol Dokter.</div>';
+
+  for (var idx = 0; idx < 3; idx++) {
+    var phObj = A.phones[idx] || { label: "", number: "" };
+    phonesHtml += '<div class="row2" style="margin-top:6px">' +
+      '<input placeholder="Label (mis. Ibu / Ayah / Pengasuh)" value="' + E(phObj.label) + '" onchange="A.phones[' + idx + '].label=this.value.trim();sv();draw()">' +
+      '<input type="tel" placeholder="No. HP (mis. 081234567890)" value="' + E(phObj.number) + '" onchange="A.phones[' + idx + '].number=this.value.trim();sv();draw()">' +
+      '</div>';
+  }
+  phonesHtml += "</div>";
+
+  // 2. Hanya Daftar Perangkat Keluarga Ini (Tanpa tambah password & tanpa daftar keluarga lain)
+  var devMap = getDeviceMap();
+  var currentDevices = Array.isArray(devMap[activePassword]) ? devMap[activePassword] : [];
+
+  var passHtml = '<div class="card"><h3>💻 Perangkat Keluarga Aktif (Maks ' + MAX_DEVICES_PER_PASSWORD + ' Device)</h3>' +
+    '<div class="why">Keluarga: <b>' + E(activeFamilyName) + '</b> · Perangkat terpakai: <b>' + currentDevices.length + '/' + MAX_DEVICES_PER_PASSWORD + '</b> ' +
+    '<button class="np" onclick="logoutCurrentDevice()">Logout Perangkat Ini</button></div>';
+
+  if (currentDevices.length) {
+    currentDevices.forEach(function (dv, dIdx) {
+      var isMe = dv.id === deviceId;
+      passHtml += '<div class="f2"><div class="r"><span class="nm">Perangkat ' + (dIdx + 1) + ' · ' + E(dv.ua || "Perangkat") + (isMe ? " <b>(Perangkat ini)</b>" : "") + '</span>' +
+        '<button onclick="removeDeviceFromPassword(\'' + E(activePassword) + '\',\'' + E(dv.id) + '\')">Logout</button></div></div>';
+    });
+  } else {
+    passHtml += '<div class="why" style="margin-top:6px">Belum ada perangkat tercatat.</div>';
+  }
+  passHtml += '</div>';
+
+  // 3. Profil Pengasuh
+  var pre = [A.k.n, m == null ? "" : ag(m)];
+  var cgHtml = '<div class="card"><h3>📋 Lembar Informasi Pengasuh</h3>' +
+    '<button class="np ' + (A.lock ? "on" : "") + '" onclick="A.lock=A.lock?0:1;sv();draw()">🔒 ' + p(U.lock) + "</button>";
+  U.gf.split(";").forEach(function (x, i) {
+    var v = A.c["g" + i] != null ? A.c["g" + i] : (pre[i] || "");
+    cgHtml += "<label>" + p(x) + '<input value="' + E(v) + '" ' + (A.lock ? "readonly" : "") + ' onchange="A.c[\'g' + i + '\']=this.value;sv()"></label>';
+  });
+  cgHtml += '<div class="why">' + p(U.hint) + ": " + (fl2.join(", ") || "–") + "</div></div>";
+
+  return phonesHtml + passHtml + cgHtml;
+}
+
+function imp() {
+  var v = document.getElementById("im").value, s = document.getElementById("ims");
+  try {
+    var o = JSON.parse(v);
+    for (var k in o) A[k] = o[k];
+    sv();
+    s.textContent = p(U.ok);
+    setTimeout(draw, 600);
+  } catch (e) {
+    s.textContent = p(U.er);
+  }
+}
+
+function Ab() {
+  var h = "";
+  B.forEach(function (b, i) {
+    var m = b[0].split("|");
+    h += '<div class="card"><h3>' + (i + 1) + ". " + m[0] + '</h3><div class="tag">' + (lang === "id" ? m[1] : m[2]) + " · " + m[3] + " " + p(UI.pg) + '</div><div class="why">' + p(b[1]) + "</div></div>";
+  });
+  h += "<h2>" + p(UI.st) + '</h2><div class="card"><ul><li>Allergy &amp; Asthma Network: Early Allergen Introduction</li><li>HealthyChildren.org (AAP): Picky Eaters / Feeding Guidance</li><li>CDC: Developmental Milestones</li></ul></div>';
+  h += "<h2>" + p(UI.bk) + '</h2><div class="card np"><div class="why">' + p(U.bkh) + '</div><textarea readonly rows="4" onclick="this.select()">' + E(JSON.stringify(A)) + '</textarea><textarea id="im" rows="3"></textarea><button onclick="imp()">' + p(U.imp) + '</button> <span id="ims"></span></div>';
+  return h;
+}
+
+function renderPasswordGate() {
+  return '<div class="gate">' +
+    '<h3>🔐 Masuk dengan Password Keluarga</h3>' +
+    '<div class="why">Masukkan password yang diberikan untuk mengakses ruang kerja keluarga Anda (maksimal <b>' + MAX_DEVICES_PER_PASSWORD + ' perangkat</b>).</div>' +
+    '<label>Password Keluarga<input id="gatePass" type="password" placeholder="Masukkan password..." onkeydown="if(event.key===\'Enter\')enterWithPassword(this.value)"></label>' +
+    '<button id="gateBtn" class="on" onclick="enterWithPassword(document.getElementById(\'gatePass\').value)">Masuk</button>' +
+    '</div>';
+}
+
+function draw() {
+  document.getElementById("h1").textContent = p(UI.h1);
+  var navEl = document.getElementById("nav");
+  var cEl = document.getElementById("c");
+
+  if (!activePassword) {
+    document.getElementById("sb").textContent = p(UI.sb);
+    navEl.innerHTML = '<span class="lang"><button class="' + (lang === "id" ? "on" : "") + '" onclick="setL(\'id\')">ID</button> <button class="' + (lang === "en" ? "on" : "") + '" onclick="setL(\'en\')">EN</button></span>';
+    cEl.innerHTML = renderPasswordGate();
+    return;
+  }
+
+  var devMap = getDeviceMap();
+  var devCount = (devMap[activePassword] && devMap[activePassword].length) || 0;
+  document.getElementById("sb").textContent = "Keluarga " + activeFamilyName + " (" + devCount + "/" + MAX_DEVICES_PER_PASSWORD + " device)";
+  navEl.innerHTML = UI.tabs.map(function (t) {
+    return '<button class="' + (tab === t[0] ? "on" : "") + '" onclick="setT(\'' + t[0] + '\')">' + p(t[1]) + "</button>";
+  }).join("") + '<span class="lang"><button class="' + (lang === "id" ? "on" : "") + '" onclick="setL(\'id\')">ID</button> <button class="' + (lang === "en" ? "on" : "") + '" onclick="setL(\'en\')">EN</button></span>';
+
+  var f = { h: Hm, p: Pl, t: Fd, s: Sn, r: Rt, l: Ln, d: Dk, g: Cg, a: Ab };
+  cEl.innerHTML = f[tab]() + '<div class="note">' + p(UI.dis) + "</div>";
+  if (tab === "t") fl();
+}
+
+(function boot() {
+  try {
+    var savedCode = (localStorage.getItem("pw_active_code_v1") || "").trim().toUpperCase();
+    var savedName = localStorage.getItem("pw_active_name_v1") || "Keluarga";
+    if (savedCode) {
+      var map = getDeviceMap();
+      var devs = Array.isArray(map[savedCode]) ? map[savedCode] : [];
+      if (devs.some(function (d) { return d.id === deviceId; })) {
+        activePassword = savedCode;
+        activeFamilyName = savedName;
+        A = loadFamilyData(savedCode);
+      } else {
+        localStorage.removeItem("pw_active_code_v1");
+        localStorage.removeItem("pw_active_name_v1");
+      }
+    }
+  } catch (e) {}
+  draw();
+})();
+</script>
+</body>
+</html>
